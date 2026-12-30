@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trustworthy Device Mesh — ESP32 & Blockchain</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --border: #1e293b;
+      --accent: #00f5d4;
+      --blue: #38bdf8;
+      --red: #ff4d6d;
+      --amber: #fbbf24;
+      --green: #22c55e;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at top right, #0f2027, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+      flex-wrap: wrap; gap: 12px;
+    }
+    h1 { font-size: 1.55rem; }
+    h1 span { color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .pill {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(0, 245, 212, 0.1); border: 1px solid var(--accent);
+      color: var(--accent); padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+    }
+    .dot { width: 9px; height: 9px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 10px var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .card-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .card-value { font-size: 1.5rem; font-weight: 700; margin-top: 8px; }
+    .mono { font-family: Consolas, monospace; font-size: 0.82rem; color: var(--blue); word-break: break-all; }
+    .controls {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 24px;
+    }
+    .controls h2 { font-size: 1.05rem; margin-bottom: 14px; color: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .input-box {
+      display: flex; align-items: center; gap: 8px;
+      background: #0b1222; border: 1px solid var(--border); padding: 10px 14px; border-radius: 10px;
+      font-size: 0.9rem;
+    }
+    input[type="number"] {
+      width: 65px; background: #1e293b; border: 1px solid #334155; color: #fff;
+      padding: 5px 8px; border-radius: 6px; font-weight: 600;
+    }
+    button {
+      border: none; border-radius: 10px; padding: 11px 16px;
+      font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: 0.15s;
+    }
+    button:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-reg { background: var(--blue); color: #041016; }
+    .btn-send { background: var(--accent); color: #041016; }
+    .btn-fake { background: var(--red); color: #fff; }
+    .btn-tamper { background: var(--amber); color: #1a1200; }
+    .btn-excel { background: var(--green); color: #041016; margin-left: auto; }
+    .table-wrap {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; overflow-x: auto;
+    }
+    .table-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 11px 9px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block; }
+    .ok { background: rgba(0, 245, 212, 0.15); color: var(--accent); border: 1px solid var(--accent); }
+    .bad { background: rgba(255, 77, 109, 0.15); color: var(--red); border: 1px solid var(--red); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>TRUSTWORTHY <span>DEVICE MESH</span></h1>
+        <div class="subtitle">ESP32 + DHT Sensor → SHA-256 Hashing → Ethereum Blockchain Verification</div>
+      </div>
+      <div class="pill"><span class="dot"></span> <span id="netStatus">Connecting...</span></div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-label">ESP32 Registration Status</div>
+        <div class="card-value" id="regStatus" style="font-size: 1.15rem;">Checking...</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Live Temperature</div>
+        <div class="card-value" id="tempVal" style="color: var(--accent);">--</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Live Humidity</div>
+        <div class="card-value" id="humVal" style="color: var(--blue);">--</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Latest Block / Records</div>
+        <div class="card-value" id="blockInfo">#0 / 0</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <h2>Step 1: Register ESP32 on Blockchain &nbsp;|&nbsp; Step 2: Send Sensor Data (Live / Test)</h2>
+      <div class="row">
+        <button class="btn-reg" onclick="registerDevice()">🔐 Register ESP32_NODE_01</button>
+        <div class="input-box">
+          <span>Temp (°C):</span>
+          <input type="number" id="tempInput" value="29.5" step="0.1" />
+          <span>Humidity (%):</span>
+          <input type="number" id="humInput" value="62" step="1" />
+        </div>
+        <button class="btn-send" onclick="sendIoT('ESP32_NODE_01', false)">📡 Send & Hash to Blockchain</button>
+        <button class="btn-fake" onclick="sendIoT('FAKE_ESP32_99', false)">🚨 Test Unregistered Device</button>
+        <button class="btn-tamper" onclick="sendIoT('ESP32_NODE_01', true)">⚠️ Test Tampered Data</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-header">
+        <h2>Blockchain Verified Sensor Ledger (SHA-256 Hashes)</h2>
+        <button class="btn-excel" onclick="window.location.href='http://127.0.0.1:5000/api/export-excel'">📊 Export Excel (.CSV)</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Device ID</th>
+            <th>Temp</th>
+            <th>Humidity</th>
+            <th>SHA-256 Data Hash</th>
+            <th>Status</th>
+            <th>Blockchain Tx Hash</th>
+          </tr>
+        </thead>
+        <tbody id="logBody">
+          <tr><td colspan="7" style="color: #94a3b8; text-align: center;">Waiting for ESP32 sensor readings...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API = "http://127.0.0.1:5000/api";
+
+    async function refresh() {
+      try {
+        const res = await fetch(`${API}/status`);
+        const d = await res.json();
+        document.getElementById("netStatus").innerText = d.connected ? "Ganache Connected" : "Offline";
+        const regEl = document.getElementById("regStatus");
+        regEl.innerText = d.esp32Registered ? "✅ REGISTERED (ACTIVE)" : "❌ NOT REGISTERED";
+        regEl.style.color = d.esp32Registered ? "#00f5d4" : "#ff4d6d";
+        document.getElementById("tempVal").innerText = d.latestTemp;
+        document.getElementById("humVal").innerText = d.latestHumidity;
+        document.getElementById("blockInfo").innerText = `#${d.blockNumber} / ${d.totalRecords}`;
+        renderTable(d.logs);
+      } catch (e) {
+        document.getElementById("netStatus").innerText = "Backend Offline";
+      }
+    }
+
+    async function registerDevice() {
+      const res = await fetch(`${API}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ device_id: "ESP32_NODE_01" })
+      });
+      const data = await res.json();
+      alert(data.message);
+      refresh();
+    }
+
+    async function sendIoT(device_id, tampered) {
+      const temperature = parseFloat(document.getElementById("tempInput").value);
+      const humidity = parseFloat(document.getElementById("humInput").value);
+      await fetch(`${API}/iot-data`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ device_id, temperature, humidity, tampered })
+      });
+      refresh();
+    }
+
+    function renderTable(logs) {
+      if (!logs || logs.length === 0) return;
+      document.getElementById("logBody").innerHTML = logs.map(r => `
+        <tr>
+          <td>${r.timestamp}</td>
+          <td class="mono">${r.device_id}</td>
+          <td><strong>${r.temperature}</strong></td>
+          <td><strong>${r.humidity}</strong></td>
+          <td class="mono" title="${r.sha256_hash}">${r.sha256_hash.slice(0, 20)}...</td>
+          <td><span class="badge ${r.status.startsWith('VERIFIED') ? 'ok' : 'bad'}">${r.status}</span></td>
+          <td class="mono">${r.tx_hash.length > 18 ? r.tx_hash.slice(0, 18) + '...' : r.tx_hash}</td>
+        </tr>
+      `).join("");
+    }
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
